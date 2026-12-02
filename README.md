@@ -43,7 +43,7 @@ Skill official yang **tidak** di-vendor (pasang dari hub, jangan disalin):
 curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
 
 # 2. Paket ini
-hermes profile install github.com/<akun>/hermes-vps-agent --alias
+hermes profile install github.com/ardhycrjr24/hermes-vps-agent --alias ops
 
 # 3. Skill official pelengkap
 hermes skills install official/devops/docker-management
