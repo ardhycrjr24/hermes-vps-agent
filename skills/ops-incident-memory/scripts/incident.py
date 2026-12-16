@@ -15,7 +15,7 @@ Subcommands
     recur    show signatures that happened more than once
     index    regenerate INCIDENTS.md only
 
-Stdlib only. No network. No secrets in stored fields — see --redact note.
+Stdlib only. No network. No secrets in stored fields: see --redact note.
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ from pathlib import Path
 
 FIELDS = ["date", "service", "severity", "signature", "status", "fix", "prevented_by"]
 STOP = {
+    # English and Indonesian stopwords: incidents may be written in either language
     "the", "and", "for", "yang", "dan", "tidak", "dengan", "itu", "ini", "ada",
     "dari", "tapi", "saja", "sudah", "belum", "kok", "kenapa", "gimana", "how",
     "why", "was", "were", "not", "error", "failed", "gagal",
@@ -117,7 +118,7 @@ def cmd_add(a: argparse.Namespace) -> int:
     data = json.load(sys.stdin) if a.json == "-" else (json.loads(a.json) if a.json else {})
     rec = {k: (a.__dict__.get(k) or data.get(k)) for k in FIELDS}
     if not rec["signature"]:
-        print("error: --signature wajib (gejala singkat yang bisa dicari ulang)", file=sys.stderr)
+        print("error: --signature is required (a short symptom you can search later)", file=sys.stderr)
         return 2
     rec["date"] = rec["date"] or dt.date.today().isoformat()
     rec["severity"] = rec["severity"] or "medium"
@@ -128,7 +129,7 @@ def cmd_add(a: argparse.Namespace) -> int:
     root_dir.mkdir(parents=True, exist_ok=True)
     path = root_dir / f"{rec['date']}-{slug(str(rec['signature']))}.md"
     if path.exists():
-        print(f"error: {path.name} sudah ada — pakai --signature lebih spesifik atau edit manual", file=sys.stderr)
+        print(f"error: {path.name} already exists: use a more specific --signature or edit it manually", file=sys.stderr)
         return 3
     lines = ["---", f"title: {rec['signature']}"]
     for k in FIELDS:
@@ -195,7 +196,7 @@ def cmd_recur(a: argparse.Namespace) -> int:
         groups.setdefault(str(m.get("signature", "")), []).append(m)
     found = {k: v for k, v in groups.items() if len(v) > 1}
     if not found:
-        print("tidak ada gejala berulang — semua insiden unik")
+        print("no recurring symptoms: every incident is unique")
         return 0
     print("Gejala BERULANG (kandidat perbaikan permanen, bukan tambal ulang):")
     for sig, rows in sorted(found.items(), key=lambda kv: -len(kv[1])):
@@ -220,8 +221,8 @@ def main() -> int:
     ap = sub.add_parser("add")
     for f in FIELDS:
         ap.add_argument(f"--{f}")
-    ap.add_argument("--body", help="isi markdown (kalau kosong, ditulis skeleton)")
-    ap.add_argument("--json", help="'-' untuk baca JSON dari stdin")
+    ap.add_argument("--body", help="markdown body (empty writes a skeleton)")
+    ap.add_argument("--json", help="'-' reads JSON from stdin")
     ap.set_defaults(func=cmd_add)
 
     fp = sub.add_parser("find")

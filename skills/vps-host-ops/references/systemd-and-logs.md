@@ -1,62 +1,63 @@
 # Systemd & Log Triage
 
-Referensi ini dipakai saat `systemctl --failed` tidak kosong, atau service
-restart-loop. Semua read-only dulu; restart butuh approval.
+This reference is used when `systemctl --failed` is not empty, or a service is
+stuck in a restart loop. Everything read-only first; a restart needs approval.
 
-## 1. Baca kondisi sebenarnya
+## 1. Read the actual state
 
 ```
 systemctl status <unit> --no-pager -l
 systemctl show <unit> -p Restart -p NRestarts -p ExecStart -p User -p WorkingDirectory -p Environment
 systemctl list-units --state=failed --no-legend
-journalctl -u <unit> -n 100 --no-pager            # 100 baris terakhir
-journalctl -u <unit> --since "30 min ago" -p err  # hanya error
+journalctl -u <unit> -n 100 --no-pager            # last 100 lines
+journalctl -u <unit> --since "30 min ago" -p err  # errors only
 ```
 
-Yang dicari, berurutan:
+What to look for, in order:
 1. `Active:` → `failed` / `activating (auto-restart)` / `inactive (dead)`
-2. `NRestarts` tinggi → crash loop, bukan sekadar berhenti sekali
-3. `Main PID` 0 → proses tidak pernah jalan (masalah ExecStart/permission/config)
-4. Baris error terakhir **sebelum** exit — biasanya penyebab, sisanya akibat
+2. `NRestarts` high → crash loop, not just a single stop
+3. `Main PID` 0 → the process never ran (ExecStart/permission/config problem)
+4. The last error line **before** exit: that is usually the cause, the rest are consequences
 
-## 2. Pola penyebab yang sering
+## 2. Common cause patterns
 
-| Gejala | Cek | Catatan |
+| Symptom | Check | Note |
 |---|---|---|
-| `status=203/EXEC` | path `ExecStart`, permission, shebang | binary tidak ada / tidak executable |
-| `status=226/NAMESPACE` | `ProtectSystem`, `ReadWritePaths` | unit terlalu membatasi dirinya |
-| `status=1/FAILURE` cepat | config app tidak valid | jalankan binary manual di foreground |
-| `activating (auto-restart)` terus | `Restart=always` + crash | matikan dulu: `systemctl stop`, baru debug |
-| `address already in use` | `ss -tulpn \| grep :<port>` | proses lama masih hidup / port dipakai lain |
-| `Permission denied` saat start | `User=`, kepemilikan dir data | jangan perbaiki dengan chmod 777 |
-| exit setelah beberapa menit | OOM killer: `journalctl -k \| grep -i oom` | lihat `disk-memory-triage.md` |
+| `status=203/EXEC` | `ExecStart` path, permissions, shebang | binary missing / not executable |
+| `status=226/NAMESPACE` | `ProtectSystem`, `ReadWritePaths` | unit restricts itself too much |
+| `status=1/FAILURE` fast | invalid app config | run the binary manually in the foreground |
+| `activating (auto-restart)` nonstop | `Restart=always` + crash | stop it first: `systemctl stop`, then debug |
+| `address already in use` | `ss -tulpn \| grep :<port>` | old process still alive / port used by something else |
+| `Permission denied` at start | `User=`, ownership of the data dir | do not fix it with chmod 777 |
+| exit after a few minutes | OOM killer: `journalctl -k \| grep -i oom` | see `disk-memory-triage.md` |
 
-## 3. Urutan tindakan aman
+## 3. Safe order of action
 
-1. Kalau restart-loop: `systemctl stop <unit>` dulu supaya log berhenti berputar.
-2. Jalankan perintah `ExecStart` secara manual di foreground (sebagai user yang sama
-   dari `systemctl show -p User`). Error asli biasanya muncul di sini.
-3. Perbaiki penyebab, bukan gejalanya (jangan hanya menaikkan `RestartSec`).
-4. `systemctl daemon-reload` kalau unit file berubah, lalu `start`.
-5. Verifikasi: `systemctl is-active`, `systemctl --failed`, dan endpoint/health check
-   aplikasinya (`web-app-ops`).
+1. If it is a restart loop: `systemctl stop <unit>` first so the log stops spinning.
+2. Run the `ExecStart` command manually in the foreground (as the same user
+   from `systemctl show -p User`). The real error usually shows up here.
+3. Fix the cause, not the symptom (do not just raise `RestartSec`).
+4. `systemctl daemon-reload` if the unit file changed, then `start`.
+5. Verify: `systemctl is-active`, `systemctl --failed`, and the application's
+   endpoint/health check (`web-app-ops`).
 
-## 4. Unit user (tanpa root)
+## 4. User units (without root)
 
-Hermes gateway di VPS umumnya systemd **user** unit:
+The Hermes gateway on a VPS is generally a **user** systemd unit:
 
 ```
 systemctl --user status hermes-gateway
 systemctl --user restart hermes-gateway
-loginctl show-user <user> -p Linger     # harus yes agar hidup setelah logout
+loginctl show-user <user> -p Linger     # must be yes to survive logout
 ```
 
-`loginctl enable-linger <user>` butuh sudo → minta approval Ardhy. Tanpa linger,
-service mati saat sesi SSH terakhir ditutup — penyebab klasik "bot jalan lalu hilang".
+`loginctl enable-linger <user>` needs sudo → ask the owner for approval. Without
+linger, the service dies when the last SSH session closes, the classic cause of
+"the bot runs, then disappears".
 
-## 5. Yang tidak boleh dilakukan tanpa approval
+## 5. What must not be done without approval
 
-- `systemctl disable`, `mask`, atau menghapus unit.
-- `journalctl --vacuum-*` (menghapus log bukti).
-- `systemctl restart` pada database/aplikasi yang sedang melayani transaksi.
-- Mengubah unit file yang mengatur service always-on (firewall, sshd, fail2ban).
+- `systemctl disable`, `mask`, or removing a unit.
+- `journalctl --vacuum-*` (deleting log evidence).
+- `systemctl restart` on a database/application currently serving transactions.
+- Changing a unit file that governs an always-on service (firewall, sshd, fail2ban).

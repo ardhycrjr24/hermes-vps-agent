@@ -11,7 +11,7 @@ it. Nothing here is executed automatically.
   session is not a safety net.
 - One additional session on the break-glass account if it authenticates
   differently (often by password).
-- The provider's console/VNC path is confirmed open and usable — that is the only
+- The provider's console/VNC path is confirmed open and usable: that is the only
   way back in if every SSH session drops.
 - Explicit approval per mutating step. A hardening plan in a file is a plan.
 
@@ -23,7 +23,7 @@ written below the Include**, and among repeats the first value read wins. Hence:
 
 - Editing the main file's `PasswordAuthentication` line is a silent no-op when a
   cloud-init drop-in already sets it.
-- Removing the drop-in alone is not enough when the main file also enables it —
+- Removing the drop-in alone is not enough when the main file also enables it -
   the effective value then falls back to that line.
 - The reliable move: a NEW drop-in whose name sorts after the existing ones
   (`99-` prefix), then read the effective result.
@@ -50,9 +50,9 @@ Always read the effective config, never the files you edited:
    `PasswordAuthentication no`, `KbdInteractiveAuthentication no`,
    `PermitEmptyPasswords no`, optional `MaxAuthTries 4`; `sudo chmod 644` it.
    **Criterion:** re-read the file back.
-3. `sudo sshd -t` — syntax gate. **Criterion:** no output, exit 0. On error, fix
+3. `sudo sshd -t`: syntax gate. **Criterion:** no output, exit 0. On error, fix
    or remove the drop-in and stop.
-4. `sudo sshd -T | grep ...` — effective-config gate, still before reload.
+4. `sudo sshd -T | grep ...`: effective-config gate, still before reload.
    **Criterion:** shows `no` for each keyword. If unchanged, the drop-in is not
    being parsed: stop and investigate instead of reloading and hoping.
 5. `sudo systemctl reload ssh`, then `is-active ssh` and `systemctl --failed`.
@@ -70,10 +70,10 @@ Always read the effective config, never the files you edited:
 
 ## Rollback ladder (cheapest first)
 
-1. The held-open sessions — instant, which is why they stay open.
+1. The held-open sessions: instant, which is why they stay open.
 2. Provider console/VNC: rename the drop-in (`mv ... .disabled`, reversible),
    `sudo sshd -t`, `sudo systemctl reload ssh`, then prove login from outside.
-3. Snapshot restore from the provider panel — last resort, not first reflex.
+3. Snapshot restore from the provider panel: last resort, not first reflex.
 
 File removal on the host is a deletion and still needs explicit approval.
 

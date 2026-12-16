@@ -1,4 +1,4 @@
-# Credentials & secrets — NEVER commit
+# Credentials & secrets: NEVER commit
 auth.json
 .env
 *.pem
@@ -20,7 +20,7 @@ auth.lock
 active_profile
 .update_check
 
-# User data — never shipped
+# User data: never shipped
 memories/
 sessions/
 logs/

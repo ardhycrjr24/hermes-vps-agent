@@ -1,7 +1,7 @@
 # Host Registry Template
 
 Keep this note OUTSIDE application repos and OUT of version control. One entry
-per VPS. Never put real secrets here — only the *location* where secrets live.
+per VPS. Never put real secrets here: only the *location* where secrets live.
 
 ## <host-alias>
 
@@ -13,6 +13,6 @@ per VPS. Never put real secrets here — only the *location* where secrets live.
 - **OS:** <distro + version>
 - **Stack:** <runtime / reverse proxy / database>
 - **Secrets location:** <env file or secret manager, never values>
-- **Always-on services:** <list — never stop without approval>
+- **Always-on services:** <list: never stop without approval>
 - **Destructive commands:** explicit approval required
 - **Last verified:** <date + actual command output summary>

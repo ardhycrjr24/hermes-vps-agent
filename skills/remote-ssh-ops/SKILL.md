@@ -27,7 +27,7 @@ of scope.
 
 1. Read the host record first (registry note kept outside repos): alias → IP,
    user, key path, role, always-on services. Never assume the IP from context.
-2. Confirm the key file: `ls -l <key>` — mode `0600`, owned by the invoking user.
+2. Confirm the key file: `ls -l <key>`: mode `0600`, owned by the invoking user.
 3. Establish whether the key is passphrase-protected:
    `ssh-keygen -y -P "" -f <key>` succeeds ⇒ usable unattended; fails with
    `incorrect passphrase supplied` ⇒ encrypted. Cross-check `ssh-add -l`.
@@ -58,7 +58,7 @@ of scope.
   process names) instead of `ss -tulpn`; `grep`/`cat` on `/etc/ssh/sshd_config`
   (usually `644`, so the file reads even though `sudo grep` cannot). Real partial
   output beats an unknown.
-- Anything that genuinely needs privilege goes back to the user — they run it in
+- Anything that genuinely needs privilege goes back to the user: they run it in
   their own session and paste the output, or you get explicit approval for a
   scoped NOPASSWD entry. Never place a password on a command line, in a file, or
   in an env var you wrote.
@@ -75,7 +75,7 @@ of scope.
   with who ran it and how.
 - Keep provenance compact: one legend line plus an inline tag (e.g. `[U]` = run
   manually by the user, output pasted verbatim) instead of a disclaimer per line.
-  Keep the tag when asked to tidy the note — it records who-ran-what, and only the
+  Keep the tag when asked to tidy the note: it records who-ran-what, and only the
   original command output justifies changing it.
 - A record that admits three unknowns is more useful than one claiming six
   verified facts, three of which were inferred.
@@ -86,7 +86,7 @@ of scope.
   re-read the setting itself (`sshd -T`, `ufw status verbose`, `systemctl
   is-active`) after the change and quote that output.
 - Config changes take effect for NEW connections only on `reload`. A live session
-  keeps working after you have made login impossible — never read your own
+  keeps working after you have made login impossible: never read your own
   surviving session as proof the change is safe.
 - Removing a file on the host is a deletion: it needs explicit approval for the
   exact command even during an incident. Prefer `mv` to `.disabled` over `rm`.
@@ -102,5 +102,5 @@ of scope.
 
 ## Reference
 
-- `references/ssh-hardening-runbook.md` — drop-in precedence, two-session gate,
+- `references/ssh-hardening-runbook.md`: drop-in precedence, two-session gate,
   sshd validation order, verification matrix, rollback ladder.

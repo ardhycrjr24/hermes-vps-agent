@@ -1,42 +1,42 @@
-# Template: Ringkasan Insiden untuk Vault Obsidian
+# Template: Incident Summary for the Obsidian Vault
 
-Dipakai hanya untuk insiden `severity: high|critical` atau insiden yang melahirkan
-keputusan arsitektur. Dikirim dari VPS ke Zora (Telegram), lalu Zora menulis note ini
-ke vault sesuai Memory Gatekeeper. Sesuaikan folder tujuan: `20 - Areas/Hermes Fleet/`
-kalau menyangkut armada, `00 - Inbox/` kalau ragu.
+Used only for incidents with `severity: high|critical` or incidents that give rise to
+an architecture decision. Sent from the VPS to Zora (Telegram), then Zora writes this note
+to the vault per the Memory Gatekeeper. Adjust the destination folder: `20 - Areas/Hermes Fleet/`
+when it concerns the fleet, `00 - Inbox/` when in doubt.
 
-Sumber kebenaran teknis tetap di VPS: `<incident-root>/<file>.md`.
+The technical source of truth stays on the VPS: `<incident-root>/<file>.md`.
 
 ```markdown
 ---
-title: Insiden <YYYY-MM-DD> — <gejala singkat>
+title: Incident <YYYY-MM-DD>: <short symptom>
 date: YYYY-MM-DD
-tags: [insiden, ops, <service>]
+tags: [incident, ops, <service>]
 project: SIMA
 status: resolved
 updated: YYYY-MM-DD
 ---
 
-# Insiden <YYYY-MM-DD> — <gejala singkat>
+# Incident <YYYY-MM-DD>: <short symptom>
 
-**Service:** <nama> · **Severity:** <low|medium|high|critical> · **Durasi:** <menit/jam>
+**Service:** <name> · **Severity:** <low|medium|high|critical> · **Duration:** <minutes/hours>
 
-## Gejala
-<1-3 baris, apa yang terlihat pengguna/monitor>
+## Symptoms
+<1-3 lines, what the user or monitoring saw>
 
-## Akar masalah
-<penyebab sebenarnya, bukan gejalanya>
+## Root cause
+<the actual cause, not the symptom>
 
-## Tindakan
-<yang benar-benar dijalankan, termasuk yang gagal>
+## Actions
+<what was actually run, including what failed>
 
-## Pencegahan
-<perubahan permanen yang mencegah kambuh, atau "belum ada — perlu keputusan">
+## Prevention
+<the permanent change that prevents recurrence, or "none yet, needs a decision">
 
-## Referensi
-- Detail lengkap: `~/.hermes/workspace/incidents/<file>.md` (di VPS)
-- Terkait: [[SOP ...]] / [[SIMA]]
+## References
+- Full detail: `~/.hermes/workspace/incidents/<file>.md` (on the VPS)
+- Related: [[SOP ...]] / [[SIMA]]
 ```
 
-Aturan: tidak ada token/password/IP lengkap; kalau perlu merujuk kredensial, tulis
-lokasinya saja. Jangan copy log mentah.
+Rules: no tokens, passwords, or full IPs; if you need to reference a credential, write
+its location only. Do not copy raw logs.

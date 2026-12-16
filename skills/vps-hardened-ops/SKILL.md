@@ -2,7 +2,7 @@
 name: vps-hardened-ops
 description: "Use when operating a remote VPS over SSH. Hardened SOP."
 version: 0.1.0
-author: Ardhy (ardhy95), Hermes Agent
+author: Ardhy (@ardhycrjr24), Hermes Agent
 license: MIT
 platforms: [linux, macos]
 metadata:
@@ -15,7 +15,7 @@ metadata:
 
 Operate a remote VPS from an agent that reaches it over SSH. Owns the safety
 ritual: host identity, secret isolation, and post-change verification. Does not
-implement application code or read application repos — that stays with the
+implement application code or read application repos: that stays with the
 human's local IDE.
 
 Host-specific facts (IP, user, domain, stack) are NOT in this skill. Keep them
@@ -122,14 +122,14 @@ ssh <user>@<host> 'systemctl --failed'           # failed units
 
 ### C. Deploy (see `references/deploy-patterns.md`)
 
-1. Pull or build the image, then start containers — never delete volumes to "fix" state.
+1. Pull or build the image, then start containers: never delete volumes to "fix" state.
 2. Run migrations as a separate, abortable step; do not auto-migrate on container start.
 3. Roll back by re-deploying the previous image tag, not by deleting data.
 4. Confirm health before switching traffic.
 
 ### D. Monitoring
 
-1. Run the monitoring stack on the VPS itself, bound to loopback or behind authenticated reverse proxy — never expose an unauthenticated dashboard.
+1. Run the monitoring stack on the VPS itself, bound to loopback or behind authenticated reverse proxy: never expose an unauthenticated dashboard.
 2. Never share `/var/run/docker.sock` writable; use a read-only socket proxy if container metrics are required.
 3. Verify an alert actually fires in a test, not just that the container is up.
 
@@ -148,14 +148,14 @@ ssh <user>@<host> 'systemctl --failed'           # failed units
   ssh-agent the result is `Permission denied (publickey,password)`, which looks
   like a broken authorized_keys. Diagnose with `ssh-keygen -y -P "" -f <key>`
   (fails ⇒ encrypted) and `ssh-add -l` (no identities). Never ask the user for
-  the passphrase — have them run `ssh-add --apple-use-keychain <key>` in their
+  the passphrase: have them run `ssh-add --apple-use-keychain <key>` in their
   own terminal, then retry through the agent.
-- The current session's skill loader will not show a newly created skill until a new session — this is expected.
+- The current session's skill loader will not show a newly created skill until a new session: this is expected.
 - Non-interactive SSH has no TTY, so sudo blocks. Use `sudo -n` to fail fast with
   `a password is required` rather than hanging; treat that as a valid baseline
   result, not a blocker.
 - A short drop-in in `/etc/ssh/sshd_config.d/` can override the main config.
-  Never infer effective SSH settings from file size — prove them with
+  Never infer effective SSH settings from file size: prove them with
   `sudo sshd -T`.
 - Disabling `PasswordAuthentication` also disables the provider's break-glass
   account if that account is password-only. Before hardening SSH, prove

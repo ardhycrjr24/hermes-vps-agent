@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# appcheck.sh — black-box health check for a deployed web app.
+# appcheck.sh: black-box health check for a deployed web app.
 #
 # Usage:
 #   appcheck.sh https://example.com/health  [more urls...]
@@ -38,8 +38,8 @@ for url in "$@"; do
   fi
   case "$code" in
     2*|3*) ;;
-    5*) problems+=("HTTP ${code} ${url} — server error, cek log aplikasi/upstream") ;;
-    4*) problems+=("HTTP ${code} ${url} — dicek tanpa auth; pastikan endpoint publik memang begini") ;;
+    5*) problems+=("HTTP ${code} ${url}: server error, cek log aplikasi/upstream") ;;
+    4*) problems+=("HTTP ${code} ${url}: dicek tanpa auth; pastikan endpoint publik memang begini") ;;
   esac
   [ "$ms" -gt "$SLOW_MS" ] && problems+=("SLOW ${url} ${ms}ms (> ${SLOW_MS}ms)")
 
@@ -59,14 +59,14 @@ done
 
 if [ "$MODE" = "alert" ]; then
   [ ${#problems[@]} -eq 0 ] && exit 0
-  echo "⚠ APP ALERT — $(date '+%Y-%m-%d %H:%M %Z')"
+  echo "⚠ APP ALERT: $(date '+%Y-%m-%d %H:%M %Z')"
   printf '  - %s\n' "${problems[@]}"
   echo
   echo "Langkah: cek container (docker ps), lalu nginx error log, lalu insiden lama (incident.py find)."
   exit 0
 fi
 
-echo "APP CHECK — $(date '+%Y-%m-%d %H:%M %Z')"
+echo "APP CHECK: $(date '+%Y-%m-%d %H:%M %Z')"
 printf '%s' "$rows"
 if [ ${#problems[@]} -eq 0 ]; then
   echo "STATUS    : OK"

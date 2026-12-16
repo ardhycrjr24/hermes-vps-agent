@@ -5,33 +5,33 @@ description: Use when creating or restoring encrypted fleet backups.
 
 # Fleet Backup & Encrypted Snapshot (`hermes-backup`)
 
-Gunakan kapabilitas ini saat membuat cadangan (snapshot) kondisi armada, memverifikasi integritas arsip, atau melakukan restore aman tanpa membocorkan token.
+Use this capability when creating a backup (snapshot) of the fleet's state, verifying archive integrity, or performing a safe restore without leaking tokens.
 
-## Arsitektur Pemisahan Arsip (Partitioned Snapshot)
+## Partitioned Snapshot Architecture
 
-Untuk mematuhi prinsip **Zero Token Leakage**, snapshot selalu dipisahkan menjadi dua arsip:
-1. **Safe Archive (`fleet_safe_*.tar.gz`):** Berisi berkas kode, `SOUL.md`, seluruh `skills/`, `scripts/`, `cron/`, `memories/`, dan riwayat `tasks/`. Arsip ini aman diunggah ke penyimpanan awan atau git.
-2. **Secrets Archive (`fleet_secrets_*.tar.gz.enc`):** Berisi kredensial sensitif (`.env`, `auth.json`, dan `config.yaml`). Wajib dienkripsi dengan OpenSSL AES-256-CBC menggunakan passphrase atau dikunci izin berkasnya ke `chmod 0600`.
-3. **Integritas Checksum (`SHA256SUMS`):** Validasi kriptografis sebelum pemulihan dilakukan.
+To comply with the **Zero Token Leakage** principle, a snapshot is always split into two archives:
+1. **Safe Archive (`fleet_safe_*.tar.gz`):** Contains code files, `SOUL.md`, all of `skills/`, `scripts/`, `cron/`, `memories/`, and the `tasks/` history. This archive is safe to upload to cloud storage or git.
+2. **Secrets Archive (`fleet_secrets_*.tar.gz.enc`):** Contains sensitive credentials (`.env`, `auth.json`, and `config.yaml`). It must be encrypted with OpenSSL AES-256-CBC using a passphrase, or its file permissions locked down to `chmod 0600`.
+3. **Checksum Integrity (`SHA256SUMS`):** Cryptographic validation before any restore is performed.
 
-## Perintah CLI (`hermes-backup`)
+## CLI Commands (`hermes-backup`)
 
 ```bash
-# 1. Buat snapshot baru terenkripsi (Disarankan untuk cold storage/off-site)
+# 1. Create a new encrypted snapshot (recommended for cold storage/off-site)
 hermes-backup create --passphrase "KATA_SANDI_PILIHAN"
 
-# 2. Buat snapshot lokal cepat (Owner-only chmod 0600)
+# 2. Create a quick local snapshot (owner-only chmod 0600)
 hermes-backup create --no-encrypt
 
-# 3. Lihat daftar seluruh snapshot yang tersimpan
+# 3. List all stored snapshots
 hermes-backup list
 
-# 4. Verifikasi keaslian dan integritas berkas snapshot
+# 4. Verify the authenticity and integrity of the snapshot files
 hermes-backup verify ~/.hermes/backups/snapshot_20260921_022631
 
-# 5. Simulasi pemulihan (Dry-Run) tanpa mengubah sistem
+# 5. Simulate a restore (dry run) without changing the system
 hermes-backup restore ~/.hermes/backups/snapshot_20260921_022631 --dry-run
 
-# 6. Pulihkan armada ke kondisi snapshot (membutuhkan konfirmasi)
+# 6. Restore the fleet to the snapshot state (requires confirmation)
 hermes-backup restore ~/.hermes/backups/snapshot_20260921_022631 --passphrase "KATA_SANDI_PILIHAN"
 ```

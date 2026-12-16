@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hostcheck.sh — read-only health snapshot of a Linux host.
+# hostcheck.sh: read-only health snapshot of a Linux host.
 #
 # Two modes:
 #   hostcheck.sh            full human report (diagnose)
@@ -68,7 +68,7 @@ if df -Pi 2>/dev/null | head -1 | grep -q 'IUse%'; then
     [ "$pct" -ge "$INODE_WARN" ] && note "INODE ${mount} ${pct}% used on ${host}"
   done < <(df -Pi 2>/dev/null | awk 'NR>1 && NF>=6 {print $1, $5, $6}')
 else
-  inode_rows="  (n/a — df tanpa dukungan inode)"
+  inode_rows="  (n/a: df tanpa dukungan inode)"
 fi
 
 failed_units=""
@@ -110,14 +110,14 @@ fi
 # ---------- output ----------
 if [ "$MODE" = "alert" ]; then
   [ ${#problems[@]} -eq 0 ] && exit 0
-  echo "⚠ HOST ALERT — ${host} ($(date '+%Y-%m-%d %H:%M %Z'))"
+  echo "⚠ HOST ALERT: ${host} ($(date '+%Y-%m-%d %H:%M %Z'))"
   printf '  - %s\n' "${problems[@]}"
   echo
-  echo "Diagnosa: jalankan hostcheck.sh untuk laporan penuh, lalu cari insiden lama."
+  echo "Diagnosis: run hostcheck.sh for the full report, then search past incidents."
   exit 0
 fi
 
-echo "HOST      : ${host} — ${os}"
+echo "HOST      : ${host}: ${os}"
 echo "UPTIME    : $(uptime -p 2>/dev/null || uptime | sed 's/^ *//')"
 echo "LOAD      : ${load1} (warn > ${LOAD_WARN})"
 have free && free -h | sed -n '1,3p'
@@ -129,7 +129,7 @@ echo "-- docker --"; echo "${docker_rows:-  (no docker or no permission)}"
 echo "-- tls certs --"; printf '%s' "${cert_rows:-  (none found)}"
 echo
 if [ ${#problems[@]} -eq 0 ]; then
-  echo "STATUS    : OK — tidak ada threshold yang dilewati"
+  echo "STATUS    : OK: no thresholds exceeded"
 else
   echo "STATUS    : ${#problems[@]} masalah"
   printf '  ! %s\n' "${problems[@]}"

@@ -2,7 +2,7 @@ name: hermes-vps-agent
 version: 1.0.0
 description: "Ops agent for a Linux VPS: host triage, web app deploy/rollback, incident memory. Two skill bundles, zero-token watchdogs."
 hermes_requires: ">=0.21.0"
-author: "Ardhy (ardhy95)"
+author: "Ardhy (@ardhycrjr24)"
 license: "MIT"
 
 # Env vars the installer should check for. Values are NEVER in this repo.

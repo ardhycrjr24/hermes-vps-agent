@@ -1,78 +1,78 @@
-# Docker Compose: Deploy, Rollback, Diagnosa
+# Docker Compose: Deploy, Rollback, Diagnostics
 
-## 1. Deploy (urutan yang bisa dibatalkan)
+## 1. Deploy (a sequence that can be cancelled)
 
 ```
-# 0. prasyarat
-bash ../vps-host-ops/scripts/hostcheck.sh        # host sehat, disk cukup
-docker compose ps                                # state sekarang
-docker compose pull <svc>                        # ambil image baru (belum aktif)
+# 0. prerequisites
+bash ../vps-host-ops/scripts/hostcheck.sh        # host healthy, enough disk
+docker compose ps                                # current state
+docker compose pull <svc>                        # pull the new image (not active yet)
 
-# 1. migrasi terpisah, bukan saat container start
-docker compose run --rm <svc> <migrate-cmd>      # gagal di sini = belum ada trafik berubah
+# 1. separate migration, not at container start
+docker compose run --rm <svc> <migrate-cmd>      # failure here = no traffic changed yet
 
-# 2. aktifkan
-docker compose up -d --no-deps <svc>             # ganti satu service saja
+# 2. activate
+docker compose up -d --no-deps <svc>             # replace one service only
 
-# 3. bukti sebelum menyatakan selesai
+# 3. evidence before declaring done
 docker compose ps
 bash ../web-app-ops/scripts/appcheck.sh https://domain/health
 ```
 
-Aturan: **satu service per langkah**. `docker compose up -d` tanpa `--no-deps` bisa
-ikut me-restart database.
+Rule: **one service per step**. `docker compose up -d` without `--no-deps` can
+restart the database along with it.
 
 ## 2. Rollback
 
 ```
-TAG=<versi-lama> docker compose up -d --no-deps <svc>
+TAG=<old-version> docker compose up -d --no-deps <svc>
 bash ../web-app-ops/scripts/appcheck.sh https://domain/health
 ```
 
-- Rollback image bukan rollback data. Migration yang sudah jalan tetap jalan —
-  putuskan sadar-sadar dan catat di insiden.
-- `docker compose down` (apalagi `-v`) bukan rollback; itu mematikan aplikasi.
+- An image rollback is not a data rollback. Migrations that already ran stay applied;
+  decide deliberately and record it in the incident.
+- `docker compose down` (especially with `-v`) is not a rollback; it takes the app down.
 
-## 3. Diagnosa container
+## 3. Container diagnostics
 
 ```
 docker compose ps
 docker compose logs --tail=100 --no-color <svc>
 docker inspect -f '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}}' <container>
 docker stats --no-stream
-docker exec -it <container> sh                   # masuk ke dalam
-docker inspect -f '{{json .Config.Env}}' <container> | head -c 300   # jangan paste penuh
+docker exec -it <container> sh                   # get inside
+docker inspect -f '{{json .Config.Env}}' <container> | head -c 300   # do not paste it in full
 ```
 
-Pola yang sering:
+Common patterns:
 
-| Status/gejala | Arti | Langkah |
+| Status/symptom | Meaning | Step |
 |---|---|---|
-| `Restarting` berulang | crash loop | `logs` terakhir sebelum exit, cek `RestartCount` |
-| `Exited (137)` | SIGKILL — sering OOM | `OOMKilled=true` → naikkan `mem_limit` / turunkan worker |
-| `Exited (1)` | app error saat start | jalankan command manual di container |
-| `unhealthy` | healthcheck gagal | cek endpoint healthcheck di dalam container |
-| `Up` tapi 502 | port publish tidak cocok | `docker port <container>` vs `proxy_pass` |
-| volume kosong setelah recreate | path salah / anonymous volume | bandingkan `docker inspect` mounts vs compose |
+| `Restarting` repeatedly | crash loop | last `logs` before exit, check `RestartCount` |
+| `Exited (137)` | SIGKILL, often OOM | `OOMKilled=true` → raise `mem_limit` / reduce workers |
+| `Exited (1)` | app error at start | run the command manually in the container |
+| `unhealthy` | healthcheck failing | check the healthcheck endpoint inside the container |
+| `Up` but 502 | published port mismatch | `docker port <container>` vs `proxy_pass` |
+| empty volume after recreate | wrong path / anonymous volume | compare `docker inspect` mounts vs compose |
 
-## 4. Perintah berbahaya (approval wajib)
+## 4. Dangerous commands (approval required)
 
 ```
-docker compose down            # menghentikan app produksi
-docker compose down -v         # MENGHAPUS VOLUME = kehilangan data
-docker system prune -a         # menghapus image yang mungkin dipakai untuk rollback
+docker compose down            # stops the production app
+docker compose down -v         # DELETES VOLUMES = data loss
+docker system prune -a         # deletes images that may be needed for rollback
 docker volume rm <vol>
-docker rm -f <container>       # mematikan tanpa urutan stop
+docker rm -f <container>       # kills without the stop sequence
 ```
 
-Sebelum `prune`: pastikan image tag rollback masih ada (`docker images | grep <app>`).
+Before `prune`: make sure the rollback image tag still exists (`docker images | grep <app>`).
 
-## 5. Higiene compose
+## 5. Compose hygiene
 
-- Tag image eksplisit (`app:2026.12.01-a1b2c3`), **jangan** `latest` — tanpa tag,
-  rollback tidak mungkin.
-- `restart: unless-stopped` untuk service produksi.
-- Healthcheck nyata (menyentuh DB), bukan sekadar `curl localhost`.
-- `.env` dipisah dari compose file, `chmod 600`, tidak di-commit.
-- Volume bernama (named volume) untuk data; bind mount untuk config.
-- Log driver dengan rotasi (`max-size`, `max-file`) agar disk tidak penuh.
+- Explicit image tags (`app:2026.12.01-a1b2c3`), **never** `latest`: without a tag,
+  rollback is impossible.
+- `restart: unless-stopped` for production services.
+- A real healthcheck (touches the DB), not just `curl localhost`.
+- `.env` kept separate from the compose file, `chmod 600`, not committed.
+- Named volumes for data; bind mounts for config.
+- A log driver with rotation (`max-size`, `max-file`) so the disk does not fill up.

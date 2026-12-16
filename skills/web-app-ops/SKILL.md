@@ -2,7 +2,7 @@
 name: web-app-ops
 description: "Use when deploying or fixing a web app on a VPS."
 version: 1.0.0
-author: Ardhy (ardhy95), Hermes Agent
+author: Hermes Agent
 license: MIT
 platforms: [linux, macos]
 metadata:
@@ -12,43 +12,43 @@ metadata:
     related_skills: [vps-host-ops, ops-incident-memory, docker-management]
 ---
 
-# Web App Ops Skill (lapisan aplikasi)
+# Web App Ops Skill (application layer)
 
-Bundel operasi untuk **aplikasi web yang dipasang di VPS**: reverse proxy & TLS,
-container/compose, deploy, rollback, health check, dan database. Berbeda dari
-`vps-host-ops` yang mengurus mesinnya; di sini fokusnya aplikasi dan trafiknya.
+Operations bundle for **web apps installed on a VPS**: reverse proxy & TLS,
+containers/compose, deploy, rollback, health checks, and database. Different from
+`vps-host-ops`, which manages the machine itself; here the focus is the application and its traffic.
 
 ## When to Use
 
-- Aplikasi tidak bisa diakses (502/504/connection refused/timeout).
-- Mau deploy versi baru, atau harus rollback ke versi sebelumnya.
-- Sertifikat TLS mau habis atau HTTPS error.
-- Restart container, ganti env, atau jalankan migration.
-- Menyiapkan health check otomatis (bot yang memantau endpoint sendiri).
+- The app cannot be reached (502/504/connection refused/timeout).
+- You want to deploy a new version, or must roll back to a previous version.
+- The TLS certificate is about to expire or HTTPS is erroring.
+- Restart a container, change env, or run a migration.
+- Set up an automated health check (a bot that monitors its own endpoint).
 
-Jangan pakai untuk:
-- Host penuh/kehabisan disk, service systemd gagal, load tinggi → `vps-host-ops`.
-- Hardening server pertama kali (firewall, sshd) → `vps-hardened-ops`.
-- Menyimpan pelajaran insiden → `ops-incident-memory`.
+Do not use it for:
+- Host full/out of disk, a failing systemd service, high load → `vps-host-ops`.
+- First-time server hardening (firewall, sshd) → `vps-hardened-ops`.
+- Recording incident lessons → `ops-incident-memory`.
 
 ## Prerequisites
 
-- Host sudah bisa diakses dan sehat (`vps-host-ops` → `hostcheck.sh` OK).
-- Tahu stack-nya: nginx/Caddy sebagai proxy? Docker Compose? systemd? MySQL/Postgres?
-  Kalau belum, periksa dulu: `docker ps`, `systemctl list-units --type=service --state=running`,
+- The host is reachable and healthy (`vps-host-ops` → `hostcheck.sh` OK).
+- Know the stack: nginx/Caddy as the proxy? Docker Compose? systemd? MySQL/Postgres?
+  If not, check first: `docker ps`, `systemctl list-units --type=service --state=running`,
   `ss -tulpn`.
-- `.env` produksi ada di host dengan `chmod 600`; nilainya tidak pernah ditulis di
-  chat, log, atau commit.
-- URL health check yang boleh diakses tanpa auth.
+- A production `.env` exists on the host with `chmod 600`; its values are never written in
+  chat, logs, or commits.
+- A health check URL that can be accessed without auth.
 
 ## How to Run
 
 ```
-bash scripts/appcheck.sh https://domain/health https://domain/     # laporan
-bash scripts/appcheck.sh --alert https://domain/health             # diam = sehat
+bash scripts/appcheck.sh https://domain/health https://domain/     # report
+bash scripts/appcheck.sh --alert https://domain/health             # silent = healthy
 ```
 
-Sebagai pemantau zero-token (nol model, nol API):
+As a zero-token monitor (zero models, zero API):
 
 ```
 hermes cron create "every 5m" --no-agent --script appcheck.sh \
@@ -58,68 +58,68 @@ hermes cron create "every 5m" --no-agent --script appcheck.sh \
 ## Quick Reference
 
 ```
-docker compose ps                        # status service
-docker compose logs --tail=80 <svc>      # log container
-docker compose up -d --no-deps <svc>     # restart satu service saja
-curl -I https://domain                   # header + status
+docker compose ps                        # service status
+docker compose logs --tail=80 <svc>      # container logs
+docker compose up -d --no-deps <svc>     # restart one service only
+curl -I https://domain                   # headers + status
 curl -s -o /dev/null -w '%{http_code} %{time_total}\n' https://domain
-nginx -t && systemctl reload nginx        # tes config sebelum reload
-tail -50 /var/log/nginx/error.log         # error upstream
+nginx -t && systemctl reload nginx        # test the config before reload
+tail -50 /var/log/nginx/error.log         # upstream errors
 ```
 
 ## Procedure
 
-### A. Diagnosa "situs tidak bisa dibuka"
+### A. Diagnosing "site cannot be opened"
 
-1. Klasifikasi gejalanya dulu dengan `appcheck.sh` — unreachable, 5xx, atau lambat.
-2. Petakan lapisan berurutan, jangan lompat:
-   DNS → TCP/port → TLS → proxy (nginx) → aplikasi → database
-3. Tiap lapisan punya bukti sendiri:
+1. Classify the symptom first with `appcheck.sh`: unreachable, 5xx, or slow.
+2. Map the layers in order, do not skip any:
+   DNS → TCP/port → TLS → proxy (nginx) → application → database
+3. Each layer has its own evidence:
    - `dig +short domain` (DNS)
-   - `ss -tulpn | grep :443` (port listen)
+   - `ss -tulpn | grep :443` (listening port)
    - `curl -Iv https://domain` (TLS handshake)
    - `/var/log/nginx/error.log` (proxy → upstream)
-   - `docker compose ps` / `journalctl -u <app>` (aplikasi)
-   - `mysqladmin ping` / log DB (database)
-4. Cek `ops-incident-memory` sebelum menduga-duga: `incident.py find "<gejala>"`.
-5. Reference sesuai lapisan: `references/nginx-reverse-proxy.md`,
+   - `docker compose ps` / `journalctl -u <app>` (application)
+   - `mysqladmin ping` / DB logs (database)
+4. Check `ops-incident-memory` before guessing: `incident.py find "<symptom>"`.
+5. Reference by layer: `references/nginx-reverse-proxy.md`,
    `references/docker-compose-deploy.md`, `references/database.md`.
 
-### B. Deploy versi baru
+### B. Deploy a new version
 
-1. Prasyarat: host sehat, ada backup/snapshot, image/tag baru sudah dibuild.
-2. Ikuti `references/docker-compose-deploy.md`: pull image → migration (langkah
-   terpisah & bisa dibatalkan) → start → health check → baru switch trafik.
-3. **Criterion:** `appcheck.sh` hijau pada URL produksi **sebelum** menyatakan selesai.
-4. Kalau gagal: rollback ke tag sebelumnya (bukan menghapus volume).
+1. Prerequisites: a healthy host, a backup/snapshot exists, the new image/tag is already built.
+2. Follow `references/docker-compose-deploy.md`: pull image → migration (a separate
+   step that can be cancelled) → start → health check → only then switch traffic.
+3. **Criterion:** `appcheck.sh` green on the production URL **before** declaring done.
+4. If it fails: roll back to the previous tag (not delete the volume).
 
 ### C. Rollback
 
-1. `docker compose up -d --no-deps <svc>` dengan `TAG=<versi-lama>`.
-2. Migration **tidak** otomatis dibalik — putuskan sadar-sadar, dan catat.
-3. Verifikasi dengan `appcheck.sh`, lalu catat insiden + penyebabnya.
+1. `docker compose up -d --no-deps <svc>` with `TAG=<old-version>`.
+2. Migrations are **not** automatically reversed; decide deliberately, and record it.
+3. Verify with `appcheck.sh`, then record the incident and its cause.
 
 ## Pitfalls
 
-- 502 hampir selalu berarti proxy hidup tapi upstream mati — bukan nginx yang salah
-  config. Cek container/aplikasi dulu.
-- 504 = upstream lambat/hang, biasanya DB lock atau worker habis; jangan menaikkan
-  `proxy_read_timeout` sebagai solusi pertama.
-- Jangan pernah `docker compose down -v` untuk "membersihkan" — itu menghapus volume
-  dan data. Butuh approval eksplisit.
-- Migration yang jalan otomatis saat container start menyulitkan rollback. Jalankan
-  terpisah dan bisa diulang (idempoten).
-- `systemctl reload nginx` hanya aman setelah `nginx -t` lolos.
-- Certbot bisa membuat redirect loop saat proxy Cloudflare aktif; tes `curl -I` end to
-  end, bukan hanya dari dalam server.
-- Health check yang mengembalikan 200 walau DB mati adalah health check palsu; pakai
-  endpoint yang benar-benar menyentuh dependency.
-- Menyimpan `.env` di repo/git = kebocoran kredensial. Nilai hanya di host, `chmod 600`.
+- A 502 almost always means the proxy is alive but the upstream is dead, not that nginx
+  has a bad config. Check the container/app first.
+- 504 = slow/hung upstream, usually a DB lock or exhausted workers; do not raise
+  `proxy_read_timeout` as the first solution.
+- Never run `docker compose down -v` to "clean up": that deletes volumes
+  and data. It requires explicit approval.
+- Migrations that run automatically at container start make rollback hard. Run them
+  separately and make them repeatable (idempotent).
+- `systemctl reload nginx` is only safe after `nginx -t` passes.
+- Certbot can create a redirect loop when the Cloudflare proxy is active; test `curl -I` end to
+  end, not just from inside the server.
+- A health check that returns 200 even when the DB is dead is a fake health check; use
+  an endpoint that actually touches the dependency.
+- Keeping `.env` in the repo/git = credential leak. Values on the host only, `chmod 600`.
 
 ## Verification
 
-- `appcheck.sh <url>` menampilkan status 2xx/3xx dengan waktu respons wajar.
-- `appcheck.sh --alert <url>` menghasilkan stdout kosong saat sehat.
-- `docker compose ps` semua service `Up` (dan `healthy` kalau ada healthcheck).
-- `nginx -t` OK dan `curl -I` mengembalikan header dari aplikasi, bukan halaman default.
-- Rollback terbukti bisa: tag lama masih ada dan start bersih.
+- `appcheck.sh <url>` shows a 2xx/3xx status with a reasonable response time.
+- `appcheck.sh --alert <url>` produces empty stdout when healthy.
+- `docker compose ps` shows every service `Up` (and `healthy` if a healthcheck exists).
+- `nginx -t` OK and `curl -I` returns headers from the app, not the default page.
+- Rollback is proven possible: the old tag still exists and starts cleanly.
